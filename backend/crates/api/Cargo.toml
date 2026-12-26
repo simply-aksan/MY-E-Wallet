@@ -1,0 +1,35 @@
+[package]
+name = "api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+application.workspace = true
+axum.workspace = true
+domain.workspace = true
+http.workspace = true
+infrastructure.workspace = true
+metrics.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+async-trait.workspace = true
+dotenvy.workspace = true
+opentelemetry.workspace = true
+opentelemetry_sdk.workspace = true
+secrecy.workspace = true
+tracing-opentelemetry.workspace = true
+tracing-subscriber.workspace = true

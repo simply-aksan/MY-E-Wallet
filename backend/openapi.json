@@ -1,0 +1,434 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Aurelia Pay Core API",
+    "description": "Production-grade E-Wallet & Double-Entry Financial Ledger API.",
+    "license": {
+      "name": "MIT OR Apache-2.0",
+      "identifier": "MIT OR Apache-2.0"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/app/config": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Public client bootstrap configuration (minimum app versions, maintenance flags, feature flags).",
+        "operationId": "app_config_handler",
+        "responses": {
+          "200": {
+            "description": "Runtime application configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess_AppConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Liveness probe confirming the HTTP edge process is running.",
+        "operationId": "health_handler",
+        "responses": {
+          "200": {
+            "description": "Service is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess_HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Prometheus metrics scrape endpoint in OpenMetrics/Prometheus text exposition format.",
+        "operationId": "metrics_handler",
+        "responses": {
+          "200": {
+            "description": "Prometheus metrics exposition text",
+            "content": {
+              "text/plain; version=0.0.4; charset=utf-8": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Readiness probe verifying live connectivity to PostgreSQL, Redis, and MinIO (`kyc-vault`).",
+        "operationId": "ready_handler",
+        "responses": {
+          "200": {
+            "description": "All dependencies are reachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess_ReadinessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "One or more dependencies are unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiSuccess_ReadinessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiErrorBody": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "details": {},
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiErrorEnvelope": {
+        "type": "object",
+        "description": "Standard RFC 7807-aligned error envelope.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ApiErrorBody"
+          }
+        }
+      },
+      "ApiSuccess_AppConfigResponse": {
+        "type": "object",
+        "description": "Standard API success envelope aligned with `docs/api/05-api-and-event-contracts.md`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "min_versions",
+              "maintenance",
+              "feature_flags",
+              "supported_currencies"
+            ],
+            "properties": {
+              "feature_flags": {
+                "$ref": "#/components/schemas/FeatureFlagsDto"
+              },
+              "maintenance": {
+                "$ref": "#/components/schemas/MaintenanceDto"
+              },
+              "min_versions": {
+                "$ref": "#/components/schemas/MinAppVersionsDto"
+              },
+              "supported_currencies": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "ApiSuccess_HealthResponse": {
+        "type": "object",
+        "description": "Standard API success envelope aligned with `docs/api/05-api-and-event-contracts.md`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "status",
+              "service",
+              "version"
+            ],
+            "properties": {
+              "service": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "ApiSuccess_ReadinessResponse": {
+        "type": "object",
+        "description": "Standard API success envelope aligned with `docs/api/05-api-and-event-contracts.md`.",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "status",
+              "dependencies"
+            ],
+            "properties": {
+              "dependencies": {
+                "$ref": "#/components/schemas/ReadinessDependenciesDto"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        }
+      },
+      "AppConfigResponse": {
+        "type": "object",
+        "required": [
+          "min_versions",
+          "maintenance",
+          "feature_flags",
+          "supported_currencies"
+        ],
+        "properties": {
+          "feature_flags": {
+            "$ref": "#/components/schemas/FeatureFlagsDto"
+          },
+          "maintenance": {
+            "$ref": "#/components/schemas/MaintenanceDto"
+          },
+          "min_versions": {
+            "$ref": "#/components/schemas/MinAppVersionsDto"
+          },
+          "supported_currencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DependencyCheckDto": {
+        "type": "object",
+        "required": [
+          "status",
+          "latency_ms"
+        ],
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "latency_ms": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "status": {
+            "$ref": "#/components/schemas/DependencyStatusDto"
+          }
+        }
+      },
+      "DependencyStatusDto": {
+        "type": "string",
+        "enum": [
+          "up",
+          "down"
+        ]
+      },
+      "FeatureFlagsDto": {
+        "type": "object",
+        "required": [
+          "virtual_cards",
+          "split_bills",
+          "scheduled_transfers",
+          "qr_pay"
+        ],
+        "properties": {
+          "qr_pay": {
+            "type": "boolean"
+          },
+          "scheduled_transfers": {
+            "type": "boolean"
+          },
+          "split_bills": {
+            "type": "boolean"
+          },
+          "virtual_cards": {
+            "type": "boolean"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "MaintenanceDto": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "MinAppVersionsDto": {
+        "type": "object",
+        "required": [
+          "ios",
+          "android",
+          "web"
+        ],
+        "properties": {
+          "android": {
+            "type": "string"
+          },
+          "ios": {
+            "type": "string"
+          },
+          "web": {
+            "type": "string"
+          }
+        }
+      },
+      "ReadinessDependenciesDto": {
+        "type": "object",
+        "required": [
+          "postgres",
+          "redis",
+          "minio"
+        ],
+        "properties": {
+          "minio": {
+            "$ref": "#/components/schemas/DependencyCheckDto"
+          },
+          "postgres": {
+            "$ref": "#/components/schemas/DependencyCheckDto"
+          },
+          "redis": {
+            "$ref": "#/components/schemas/DependencyCheckDto"
+          }
+        }
+      },
+      "ReadinessResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "dependencies"
+        ],
+        "properties": {
+          "dependencies": {
+            "$ref": "#/components/schemas/ReadinessDependenciesDto"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "ResponseMeta": {
+        "type": "object",
+        "required": [
+          "request_id"
+        ],
+        "properties": {
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "System",
+      "description": "Health, readiness, Prometheus metrics, and app bootstrap config"
+    }
+  ]
+}

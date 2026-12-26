@@ -1,0 +1,20 @@
+# Rust / Cargo
+/backend/target/
+backend/target/
+**/*.rs.bk
+
+# Environment secrets (NEVER commit real secrets)
+.env
+.env.local
+.env.*.local
+backend/.env
+
+# Local test databases / temporary runtime state
+.local/
+*.log
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

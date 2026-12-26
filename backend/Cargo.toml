@@ -1,0 +1,80 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/domain",
+    "crates/application",
+    "crates/infrastructure",
+    "crates/api",
+    "crates/worker",
+    "crates/mock-gateway",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+[workspace.dependencies]
+# Internal crates
+domain = { path = "crates/domain" }
+application = { path = "crates/application" }
+infrastructure = { path = "crates/infrastructure" }
+
+# Pure domain & serialization
+async-trait = "0.1"
+blake3 = "1"
+secrecy = { version = "0.10", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+time = { version = "0.3.47", features = ["formatting", "parsing", "serde", "serde-well-known"] }
+uuid = { version = "1", features = ["v7", "serde"] }
+
+# Async runtime & HTTP
+axum = { version = "0.8", features = ["json", "macros"] }
+http = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tower = { version = "0.5", features = ["timeout", "util"] }
+tower-http = { version = "0.6", features = ["cors", "limit", "propagate-header", "request-id", "trace"] }
+
+# OpenAPI
+utoipa = { version = "5", features = ["axum_extras", "time", "uuid"] }
+
+# Database, Cache & Object Storage
+aws-config = { version = "1", features = ["behavior-version-latest"] }
+aws-credential-types = "1"
+aws-sdk-s3 = "1"
+deadpool-redis = "0.23"
+dotenvy = "0.15"
+sqlx = { version = "0.9", default-features = false, features = [
+    "ipnetwork",
+    "json",
+    "macros",
+    "migrate",
+    "postgres",
+    "runtime-tokio",
+    "time",
+    "tls-rustls-ring-webpki",
+    "uuid",
+] }
+
+# Observability
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
+opentelemetry = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["grpc-tonic", "trace"] }
+opentelemetry_sdk = { version = "0.33", features = ["rt-tokio", "trace"] }
+tracing = "0.1"
+tracing-opentelemetry = "0.34"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
+
+# Testing
+proptest = "1"

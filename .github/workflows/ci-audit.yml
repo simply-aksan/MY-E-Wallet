@@ -1,0 +1,101 @@
+name: CI Security & Audit Gate
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  POSTGRES_DB: aurelia_wallet
+  POSTGRES_USER: migrator
+  POSTGRES_PASSWORD: ci_migrator_password
+  APP_RW_PASSWORD: ci_app_rw_password
+  DATABASE_MIGRATOR_URL: postgres://migrator:ci_migrator_password@127.0.0.1:5432/aurelia_wallet
+  DATABASE_URL: postgres://app_rw:ci_app_rw_password@127.0.0.1:5432/aurelia_wallet
+  REDIS_URL: redis://127.0.0.1:6379/0
+  S3_ENDPOINT: http://127.0.0.1:9000
+  S3_REGION: us-east-1
+  S3_BUCKET_KYC: kyc-vault
+  S3_ACCESS_KEY: ci_minio_root
+  S3_SECRET_KEY: ci_minio_secret_key
+  S3_FORCE_PATH_STYLE: "true"
+  REAL_INFRA_READY_TEST: "1"
+
+jobs:
+  backend-audit-and-test:
+    name: Rust Format, Clippy, Migrations, Tests & Supply-Chain Audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry & target
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend -> target
+
+      - name: Install sqlx-cli, cargo-audit, and cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: sqlx-cli,cargo-audit,cargo-deny
+
+      - name: Boot local infra stack via docker-compose (PostgreSQL 16, Redis 7, MinIO + kyc-vault)
+        working-directory: .
+        run: |
+          docker compose up -d --wait postgres redis minio
+          docker compose run --rm minio-init
+
+      - name: Check formatting (cargo fmt)
+        run: cargo fmt --all -- --check
+
+      - name: Run SQLx PostgreSQL migrations
+        env:
+          DATABASE_URL: ${{ env.DATABASE_MIGRATOR_URL }}
+        run: sqlx migrate run --source migrations
+
+      - name: Run strict Clippy lints (zero warnings, zero unwrap/expect/panic)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace test suite (unit + proptest + DB invariants + live readiness)
+        run: cargo test --workspace -- --nocapture
+
+      - name: Verify OpenAPI spec stays in sync (file and stdout parity)
+        run: |
+          tmp_file="$(mktemp)"
+          tmp_stdout="$(mktemp)"
+          trap 'rm -f "$tmp_file" "$tmp_stdout"' EXIT
+          cargo run --quiet -p api -- --export-openapi "$tmp_file"
+          cargo run --quiet -p api -- --export-openapi > "$tmp_stdout"
+          if ! cmp -s openapi.json "$tmp_file"; then
+            echo "ERROR: backend/openapi.json is out of sync with --export-openapi file output" >&2
+            diff -u openapi.json "$tmp_file" || true
+            exit 1
+          fi
+          if ! cmp -s "$tmp_file" "$tmp_stdout"; then
+            echo "ERROR: --export-openapi stdout output differs from file output" >&2
+            cmp -l "$tmp_file" "$tmp_stdout" | head -n 20 || true
+            exit 1
+          fi
+
+      - name: Run cargo audit (RustSec advisory check)
+        run: cargo audit
+
+      - name: Run cargo deny (licenses, bans, sources, advisories)
+        run: cargo deny check
+
+      - name: Tear down infra stack
+        if: always()
+        working-directory: .
+        run: docker compose down -v
